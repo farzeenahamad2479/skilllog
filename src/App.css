@@ -194,6 +194,17 @@ progress {
 }
 
 .secondary:hover { border-color: var(--accent); }
+.secondary.danger { color: #ffb4c9; }
+.secondary.danger:hover { border-color: currentColor; }
+
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.skill-list > li > .skill-form { margin-top: 12px; }
 
 .skill-time, .session-history {
   margin-top: 6px;

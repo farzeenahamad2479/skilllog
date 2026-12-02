@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import SkillsPanel from './SkillsPanel.jsx'
 import { formatHours, getSkillMinutes } from './skillTime.js'
+import { localDateKey } from './progressStorage.js'
+import useProgress from './useProgress.js'
 import './App.css'
 
 const pages = [
@@ -18,6 +20,12 @@ const tasks = [
   { id: 'project', name: 'Project development', icon: '⌘', tone: 'mint' },
   { id: 'ai', name: 'Agentic AI practice', icon: '✧', tone: 'violet' },
 ]
+
+const taskIds = tasks.map(task => task.id)
+
+function newId() {
+  return crypto.getRandomValues(new Uint32Array(4)).join('-')
+}
 
 function Navigation({ page, onNavigate }) {
   return (
@@ -71,29 +79,59 @@ function DailyTasksPanel({ completed, onToggle }) {
 
 function App() {
   const [page, setPage] = useState('dashboard')
-  const [skills, setSkills] = useState([])
-  const [completed, setCompleted] = useState([])
-  const nextId = useRef(1)
+  const [{ skills, completed }, setProgress] = useProgress(taskIds)
   const totalMinutes = skills.reduce((total, skill) => total + getSkillMinutes(skill), 0)
   const pageTitle = pages.find(([id]) => id === page)[1]
 
   function toggleTask(id) {
-    setCompleted(previous => previous.includes(id)
-      ? previous.filter(taskId => taskId !== id)
-      : [...previous, id])
+    const day = localDateKey()
+    setProgress(previous => {
+      const today = previous.day === day ? previous.completed : []
+      const completed = today.includes(id) ? today.filter(taskId => taskId !== id) : [...today, id]
+      return { ...previous, day, completed }
+    })
   }
 
-  function addSkill(name, targetHours) {
-    const skill = { id: nextId.current++, name, targetHours, sessions: [] }
-    setSkills(previous => [...previous, skill])
+  function updateSkills(update) {
+    setProgress(previous => ({ ...previous, skills: update(previous.skills) }))
   }
 
-  function logSession(skillId, details) {
-    const session = { id: nextId.current++, ...details }
-    setSkills(previous => previous.map(skill => skill.id === skillId
-      ? { ...skill, sessions: [...skill.sessions, session] }
-      : skill))
+  function updateSkill(id, update) {
+    updateSkills(list => list.map(skill => skill.id === id ? update(skill) : skill))
   }
+
+  function saveSkill(details, id) {
+    if (id) {
+      updateSkill(id, skill => ({ ...skill, ...details }))
+    } else {
+      const skill = { id: newId(), ...details, sessions: [] }
+      updateSkills(list => [...list, skill])
+    }
+  }
+
+  function deleteSkill(id) {
+    updateSkills(list => list.filter(skill => skill.id !== id))
+  }
+
+  function saveSession(skillId, details, sessionId) {
+    const session = { id: sessionId ?? newId(), ...details }
+    updateSkill(skillId, skill => ({
+      ...skill,
+      sessions: sessionId
+        ? skill.sessions.map(item => item.id === sessionId ? session : item)
+        : [...skill.sessions, session],
+    }))
+  }
+
+  function deleteSession(skillId, sessionId) {
+    updateSkill(skillId, skill => ({
+      ...skill,
+      sessions: skill.sessions.filter(session => session.id !== sessionId),
+    }))
+  }
+
+  const skillsPanel = <SkillsPanel skills={skills} onSaveSkill={saveSkill} onDeleteSkill={deleteSkill}
+    onSaveSession={saveSession} onDeleteSession={deleteSession} />
 
   return (
     <div className="app-shell">
@@ -115,13 +153,11 @@ function App() {
                 icon="✓" tone="blue" progress={completed.length} />
             </section>
             <div className="dashboard-grid">
-              <SkillsPanel skills={skills} onAdd={addSkill} onLogSession={logSession} />
+              {skillsPanel}
               <DailyTasksPanel completed={completed} onToggle={toggleTask} />
             </div>
           </>
-        ) : page === 'skills' ? (
-          <SkillsPanel skills={skills} onAdd={addSkill} onLogSession={logSession} />
-        ) : (
+        ) : page === 'skills' ? skillsPanel : (
           <section className="panel placeholder"><p>This section is coming later.</p></section>
         )}
       </main>
