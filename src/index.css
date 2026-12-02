@@ -1,0 +1,26 @@
+:root {
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+  color: #eff4f3;
+  background: #101413;
+  font-synthesis: none;
+  --background: #101413;
+  --surface: #181e1c;
+  --border: #2b3632;
+  --muted: #a8b7b1;
+  --accent: #8ce8bc;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+h1, h2, h3, p { margin: 0; }
+
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
