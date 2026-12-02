@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import AuthScreen from './AuthScreen.jsx'
+import CloudWorkspace from './CloudWorkspace.jsx'
+import { newId } from './cloudStorage.js'
+import useSession from './useSession.js'
 import DailyTasksPanel from './DailyTasksPanel.jsx'
 import LibraryPage from './LibraryPage.jsx'
 import SkillsPanel from './SkillsPanel.jsx'
@@ -14,10 +18,6 @@ const pages = [
   ['reference', 'Quick Reference', '↗'],
   ['tasks', 'Daily Tasks', '☑'],
 ]
-
-function newId() {
-  return crypto.getRandomValues(new Uint32Array(4)).join('-')
-}
 
 function Navigation({ page, onNavigate }) {
   return (
@@ -47,9 +47,9 @@ function StatCard({ label, value, detail, icon, tone, progress, progressMax }) {
   )
 }
 
-function App() {
+function Workspace({ progress, setProgress }) {
   const [page, setPage] = useState('dashboard')
-  const [{ skills, tasks, references, knowledge, completed }, setProgress] = useProgress()
+  const { skills, tasks, references, knowledge, completed } = progress
   const totalMinutes = skills.reduce((total, skill) => total + getSkillMinutes(skill), 0)
   const completionPercent = tasks.length ? Math.round(completed.length / tasks.length * 100) : 0
   const pageTitle = pages.find(([id]) => id === page)[1]
@@ -162,4 +162,30 @@ function App() {
   )
 }
 
-export default App
+function LocalWorkspace({ onSignIn }) {
+  const [progress, setProgress] = useProgress()
+  return (
+    <>
+      <header className="account-bar">
+        <span>Local workspace</span>
+        <button className="secondary" type="button" onClick={onSignIn}>Sign in to sync</button>
+      </header>
+      <Workspace progress={progress} setProgress={setProgress} />
+    </>
+  )
+}
+
+export default function App() {
+  const session = useSession()
+  const [local, setLocal] = useState(false)
+
+  if (session === undefined) return <main role="status">Restoring your SkillLog session…</main>
+  if (session) {
+    return (
+      <CloudWorkspace key={session.user.id} user={session.user}
+        renderWorkspace={(progress, update) => <Workspace progress={progress} setProgress={update} />} />
+    )
+  }
+  if (local) return <LocalWorkspace onSignIn={() => setLocal(false)} />
+  return <AuthScreen onLocal={() => setLocal(true)} />
+}

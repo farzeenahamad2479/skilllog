@@ -345,3 +345,29 @@ progress {
 .managed-task { padding: 8px 0 12px; }
 .managed-task .record-actions { margin-top: 0; }
 .task-name { overflow-wrap: anywhere; min-width: 0; }
+.auth-screen { width: min(100%, 520px); margin: 7vh auto 0; }
+.auth-screen .brand { margin: 0 0 20px; }
+.auth-screen .panel > p { margin-top: 12px; }
+.auth-screen .secondary { margin: 12px 8px 0 0; }
+.auth-form { grid-template-columns: 1fr; margin-top: 18px; }
+
+.account-bar, .sync-status {
+  padding: 8px clamp(16px, 4vw, 60px);
+  overflow-wrap: anywhere;
+}
+
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sync-status:empty { display: none; }
+.sync-status > * + * { margin-top: 8px; }
+.sync-status pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sync-status summary { cursor: pointer; }
+.cloud-workspace { min-width: 0; margin: 0; padding: 0; border: 0; }
+button:disabled { cursor: default; opacity: 0.65; }

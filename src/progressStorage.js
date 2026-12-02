@@ -57,7 +57,7 @@ function validKnowledge(entry) {
     && learningStatuses.includes(entry.status)
 }
 
-export function loadProgress(day = localDateKey()) {
+export function loadProgress(day = localDateKey(), savedOnly = false) {
   let saved
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
@@ -65,6 +65,8 @@ export function loadProgress(day = localDateKey()) {
     // Storage can be blocked, or the saved text may not be valid JSON.
     saved = null
   }
+
+  if (savedOnly && (!saved || !Array.isArray(saved.skills))) return null
 
   const skills = validUniqueRecords(saved?.skills, validSkill).map(skill => ({
     ...skill,
