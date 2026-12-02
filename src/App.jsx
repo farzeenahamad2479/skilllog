@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import DailyTasksPanel from './DailyTasksPanel.jsx'
+import LibraryPage from './LibraryPage.jsx'
 import SkillsPanel from './SkillsPanel.jsx'
 import { formatHours, getSkillMinutes } from './skillTime.js'
 import { localDateKey } from './progressStorage.js'
@@ -8,20 +10,10 @@ import './App.css'
 const pages = [
   ['dashboard', 'Dashboard', '▦'],
   ['skills', 'Skills', '◇'],
-  ['notes', 'Knowledge Notes', '▤'],
+  ['notes', 'Knowledge Vault', '▤'],
   ['reference', 'Quick Reference', '↗'],
   ['tasks', 'Daily Tasks', '☑'],
 ]
-
-const tasks = [
-  { id: 'youtube', name: 'Tech YouTube videos', icon: '▶', tone: 'rose' },
-  { id: 'gate', name: 'GATE preparation', icon: '▤', tone: 'blue' },
-  { id: 'leetcode', name: 'LeetCode', icon: '⌘', tone: 'amber' },
-  { id: 'project', name: 'Project development', icon: '⌘', tone: 'mint' },
-  { id: 'ai', name: 'Agentic AI practice', icon: '✧', tone: 'violet' },
-]
-
-const taskIds = tasks.map(task => task.id)
 
 function newId() {
   return crypto.getRandomValues(new Uint32Array(4)).join('-')
@@ -43,53 +35,51 @@ function Navigation({ page, onNavigate }) {
   )
 }
 
-function StatCard({ label, value, detail, icon, tone, progress }) {
+function StatCard({ label, value, detail, icon, tone, progress, progressMax }) {
   return (
     <article className="panel stat">
       <span className={`tile ${tone}`} aria-hidden="true">{icon}</span>
       <h2>{label}</h2>
       <strong>{value}</strong>
-      {progress !== undefined && <progress aria-label={label} value={progress} max={tasks.length} />}
+      {progress !== undefined && <progress aria-label={label} value={progress} max={progressMax} />}
       <p>{detail}</p>
     </article>
   )
 }
 
-function DailyTasksPanel({ completed, onToggle }) {
-  return (
-    <section className="panel dashboard-panel" aria-labelledby="tasks-heading">
-      <header className="panel-header">
-        <h2 id="tasks-heading">Daily Tasks</h2>
-        <p aria-live="polite">{completed.length} of {tasks.length} done</p>
-      </header>
-      <ul className="task-list">
-        {tasks.map(({ id, name, icon, tone }) => (
-          <li key={id}>
-            <label>
-              <span className={`tile ${tone}`} aria-hidden="true">{icon}</span>
-              <span className="task-name">{name}</span>
-              <input type="checkbox" checked={completed.includes(id)} onChange={() => onToggle(id)} />
-            </label>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 function App() {
   const [page, setPage] = useState('dashboard')
-  const [{ skills, completed }, setProgress] = useProgress(taskIds)
+  const [{ skills, tasks, references, knowledge, completed }, setProgress] = useProgress()
   const totalMinutes = skills.reduce((total, skill) => total + getSkillMinutes(skill), 0)
+  const completionPercent = tasks.length ? Math.round(completed.length / tasks.length * 100) : 0
   const pageTitle = pages.find(([id]) => id === page)[1]
 
   function toggleTask(id) {
     const day = localDateKey()
     setProgress(previous => {
+      if (!previous.tasks.some(task => task.id === id)) return previous
       const today = previous.day === day ? previous.completed : []
       const completed = today.includes(id) ? today.filter(taskId => taskId !== id) : [...today, id]
       return { ...previous, day, completed }
     })
+  }
+
+  function saveEntry(collection, details, id) {
+    const entry = { ...details, id: id ?? newId() }
+    setProgress(previous => ({
+      ...previous,
+      [collection]: id
+        ? previous[collection].map(item => item.id === id ? { ...item, ...entry } : item)
+        : [...previous[collection], entry],
+    }))
+  }
+
+  function deleteEntry(collection, id) {
+    setProgress(previous => ({
+      ...previous,
+      [collection]: previous[collection].filter(item => item.id !== id),
+      completed: collection === 'tasks' ? previous.completed.filter(taskId => taskId !== id) : previous.completed,
+    }))
   }
 
   function updateSkills(update) {
@@ -148,17 +138,24 @@ function App() {
                 icon="◷" tone="mint" />
               <StatCard label="Active skills" value={skills.length} detail="Skills you’re tracking"
                 icon="◇" tone="violet" />
-              <StatCard label="Daily task completion" value={`${completed.length / tasks.length * 100}%`}
+              <StatCard label="Daily task completion" value={`${completionPercent}%`}
                 detail={`${completed.length} of ${tasks.length} tasks completed`}
-                icon="✓" tone="blue" progress={completed.length} />
+                icon="✓" tone="blue" progress={tasks.length ? completed.length : undefined} progressMax={tasks.length} />
             </section>
             <div className="dashboard-grid">
               {skillsPanel}
-              <DailyTasksPanel completed={completed} onToggle={toggleTask} />
+              <DailyTasksPanel tasks={tasks} completed={completed} onToggle={toggleTask} />
             </div>
           </>
-        ) : page === 'skills' ? skillsPanel : (
-          <section className="panel placeholder"><p>This section is coming later.</p></section>
+        ) : page === 'skills' ? skillsPanel : page === 'tasks' ? (
+          <DailyTasksPanel tasks={tasks} completed={completed} onToggle={toggleTask}
+            onSave={(details, id) => saveEntry('tasks', details, id)}
+            onDelete={id => deleteEntry('tasks', id)} />
+        ) : (
+          <LibraryPage key={page} kind={page === 'reference' ? 'references' : 'knowledge'}
+            entries={page === 'reference' ? references : knowledge}
+            onSave={(details, id) => saveEntry(page === 'reference' ? 'references' : 'knowledge', details, id)}
+            onDelete={id => deleteEntry(page === 'reference' ? 'references' : 'knowledge', id)} />
         )}
       </main>
     </div>

@@ -1,3 +1,5 @@
+import { isWebUrl, learningStatuses, starterReferences, starterTasks } from './libraryData.js'
+
 export const STORAGE_KEY = 'skilllog.progress.v1'
 
 export function localDateKey(date = new Date()) {
@@ -35,7 +37,27 @@ function validUniqueRecords(records, isValid) {
   })
 }
 
-export function loadProgress(taskIds, day = localDateKey()) {
+function hasText(value) {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
+function validTask(task) {
+  return hasText(task?.id) && hasText(task.name)
+}
+
+function validReference(entry) {
+  return hasText(entry?.id) && hasText(entry.title) && hasText(entry.command)
+    && hasText(entry.category) && typeof entry.description === 'string'
+}
+
+function validKnowledge(entry) {
+  return hasText(entry?.id) && hasText(entry.title) && hasText(entry.category)
+    && hasText(entry.description) && typeof entry.notes === 'string'
+    && typeof entry.url === 'string' && (entry.url === '' || isWebUrl(entry.url))
+    && learningStatuses.includes(entry.status)
+}
+
+export function loadProgress(day = localDateKey()) {
   let saved
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
@@ -48,11 +70,17 @@ export function loadProgress(taskIds, day = localDateKey()) {
     ...skill,
     sessions: validUniqueRecords(skill.sessions, validSession),
   }))
+  // A missing field comes from a fresh install or an older snapshot.
+  // An empty array means the user removed all entries.
+  const tasks = validUniqueRecords(saved?.tasks === undefined ? starterTasks : saved.tasks, validTask)
+  const references = validUniqueRecords(saved?.references === undefined ? starterReferences : saved.references, validReference)
+  const knowledge = validUniqueRecords(saved?.knowledge, validKnowledge)
+  const taskIds = tasks.map(task => task.id)
   const completed = saved?.day === day && Array.isArray(saved.completed)
     ? [...new Set(saved.completed.filter(id => taskIds.includes(id)))]
     : []
 
-  return { skills, day, completed }
+  return { skills, tasks, references, knowledge, day, completed }
 }
 
 export function saveProgress(progress) {

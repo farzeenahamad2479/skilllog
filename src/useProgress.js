@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { loadProgress, localDateKey, saveProgress } from './progressStorage.js'
 
-export default function useProgress(taskIds) {
-  const [progress, setProgress] = useState(() => loadProgress(taskIds))
+export default function useProgress() {
+  const [progress, setProgress] = useState(() => loadProgress())
 
   useEffect(() => {
     saveProgress(progress)

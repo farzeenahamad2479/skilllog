@@ -261,3 +261,87 @@ progress {
   .sidebar button { padding-inline: 8px; }
   .empty { min-height: 190px; }
 }
+.library-toolbar, .library-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.library-toolbar label, .library-form label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.library-toolbar input, .library-toolbar select,
+.library-form input, .library-form select, .library-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: inherit;
+  font: inherit;
+}
+
+.library-form textarea { resize: vertical; }
+.library-form .full-field, .form-error { grid-column: 1 / -1; }
+
+.entry-editor, .entry-list { margin-top: 18px; }
+.entry-editor h2, .entry-card h2 { font-size: 18px; }
+.entry-editor h2 { margin-bottom: 12px; }
+
+.entry-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+  padding: 0;
+  margin-bottom: 0;
+  list-style: none;
+}
+
+.entry-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.entry-meta, .library-empty, .copy-feedback { color: var(--muted); font-size: 14px; }
+.entry-meta { margin-top: 4px; }
+.entry-text { margin-top: 10px; white-space: pre-wrap; }
+.entry-link { display: inline-block; margin-top: 10px; color: var(--accent); }
+.library-empty { margin-top: 16px; }
+.form-error { color: #ffb4c9; }
+
+.copy-command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 8px;
+  margin-top: 12px;
+}
+
+.copy-command pre {
+  margin: 0;
+  min-height: 44px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--background);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.copy-feedback { grid-column: 1 / -1; }
+.copy-feedback:empty { margin: 0; }
+.task-editor { margin-bottom: 12px; }
+.task-editor form, .managed-task form { margin-top: 12px; }
+.managed-task { padding: 8px 0 12px; }
+.managed-task .record-actions { margin-top: 0; }
+.task-name { overflow-wrap: anywhere; min-width: 0; }
